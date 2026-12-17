@@ -1,0 +1,19 @@
+backend:
+  name: git-gateway
+  branch: main
+
+media_folder: "images/products"
+public_folder: "/images/products"
+
+collections:
+  - name: "products"
+    label: "محصولات فروشگاه"
+    folder: "products"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - {label: "نام لباس", name: "title", widget: "string"}
+      - {label: "قیمت (افغانی)", name: "price", widget: "string"}
+      - {label: "عکس لباس", name: "image", widget: "image"}
+      - {label: "توضیحات یا سایزبندی", name: "description", widget: "text", required: false}
+      
