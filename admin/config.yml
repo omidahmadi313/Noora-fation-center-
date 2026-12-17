@@ -6,14 +6,31 @@ media_folder: "images/products"
 public_folder: "/images/products"
 
 collections:
-  - name: "products"
-    label: "محصولات فروشگاه"
-    folder: "products"
+  - name: "categories"
+    label: "۱. کالکشن‌ها (دسته‌بندی‌ها)"
+    folder: "categories"
     create: true
     slug: "{{slug}}"
     fields:
+      - {label: "نام کالکشن", name: "title", widget: "string"}
+
+  - name: "products"
+    label: "۲. محصولات فروشگاه"
+    folder: "products"
+    create: true
+    slug: "{{code}}-{{slug}}"
+    fields:
+      - {label: "کد محصول (مثلاً NF-109)", name: "code", widget: "string"}
+      - label: "انتخاب کالکشن"
+        name: "category"
+        widget: "relation"
+        collection: "categories"
+        search_fields: ["title"]
+        value_field: "title"
+        display_fields: ["title"]
       - {label: "نام لباس", name: "title", widget: "string"}
-      - {label: "قیمت (افغانی)", name: "price", widget: "string"}
+      - {label: "توضیح کوتاه زیر نام لباس", name: "description", widget: "string"}
       - {label: "عکس لباس", name: "image", widget: "image"}
-      - {label: "توضیحات یا سایزبندی", name: "description", widget: "text", required: false}
+      - {label: "نمایش در سایت (موجود است؟)", name: "available", widget: "boolean", default: true}
+      - {label: "نمایش برچسب NEW", name: "isNew", widget: "boolean", default: true}
       
