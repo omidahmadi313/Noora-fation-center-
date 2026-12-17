@@ -8,6 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@300;400;500;700&display=swap" rel="stylesheet">
+<!-- ورود به پنل مدیریت از لینک دعوت / بازیابی رمز (Netlify Identity) -->
+<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+<script>
+  if (window.netlifyIdentity) {
+    window.netlifyIdentity.on("init", user => {
+      if (!user) window.netlifyIdentity.on("login", () => { document.location.href = "/admin/"; });
+    });
+  }
+</script>
 <style>
 :root{
   --bg:#0F0F0F; --card:#1A1A1A; --gold:#D4AF37; --gold-l:#F3E5AB;
@@ -51,6 +60,18 @@ section{padding:70px 0}
 .sec-title{text-align:center;margin-bottom:34px}
 .sec-title h2{font-size:clamp(1.7rem,4vw,2.4rem)}
 .sec-title span{display:block;width:70px;height:2px;background:var(--gold);margin:10px auto 0}
+/* نوار جستجو */
+.search{position:relative;max-width:560px;margin:0 auto 24px}
+.search input{width:100%;background:var(--card);color:var(--text);border:1.5px solid rgba(212,175,55,.45);border-radius:50px;padding:13px 52px 13px 50px;font-family:inherit;font-size:1rem;transition:.3s;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.search input::placeholder{color:var(--muted);opacity:.85;font-size:.9rem}
+.search input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.18),0 6px 22px rgba(212,175,55,.12)}
+.search input::-webkit-search-cancel-button{display:none}
+.search .s-ic{position:absolute;top:50%;right:19px;transform:translateY(-50%);width:20px;height:20px;color:var(--gold);pointer-events:none}
+.search .s-clear{position:absolute;top:50%;left:12px;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:none;background:rgba(212,175,55,.15);color:var(--gold-l);font-size:1.1rem;line-height:1;cursor:pointer;display:none;transition:.3s}
+.search .s-clear:hover{background:rgba(212,175,55,.3)}
+.search.has-text .s-clear{display:block}
+.status{text-align:center;color:var(--muted);padding:34px 10px;font-size:.95rem}
+.status[hidden]{display:none}
 .filters{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:36px}
 .filter{background:transparent;color:var(--muted);border:1px solid rgba(212,175,55,.4);padding:8px 20px;border-radius:50px;font-family:inherit;font-size:.9rem;cursor:pointer;transition:.3s}
 .filter:hover{color:var(--gold-l)}
@@ -135,14 +156,16 @@ footer .addr b{color:var(--gold-l)}
 <section id="products">
   <div class="wrap">
     <div class="sec-title"><h2>کالکشن‌های نورا</h2><span></span></div>
+    <div class="search" id="searchBox" role="search">
+      <svg class="s-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="searchInput" placeholder="جستجو بر اساس نام لباس یا کد محصول (مثلاً NF-105)" aria-label="جستجوی محصولات" autocomplete="off" enterkeyhint="search">
+      <button type="button" class="s-clear" id="searchClear" aria-label="پاک کردن جستجو">×</button>
+    </div>
     <div class="filters" id="filters">
       <button class="filter active" data-cat="all">همه مدل‌ها</button>
-      <button class="filter" data-cat="afghani">لباس اصیل افغانی</button>
-      <button class="filter" data-cat="bride">لباس عروس</button>
-      <button class="filter" data-cat="groom">واسکت و کفش داماد</button>
-      <button class="filter" data-cat="coat">بالاپوش‌های شیک</button>
     </div>
     <div class="grid" id="grid"></div>
+    <div class="status" id="status" role="status" aria-live="polite" hidden></div>
   </div>
 </section>
 
@@ -185,47 +208,161 @@ footer .addr b{color:var(--gold-l)}
 /* ===== تنظیمات: شماره واتساپ را با کد کشور و بدون + یا صفر وارد کنید (مثال افغانستان: 937XXXXXXXX) ===== */
 const WA_NUMBER = "93764954205";
 
-/* ===== محصولات: لینک عکس‌ها را در فیلد img تغییر دهید ===== */
-const products = [
-  {code:"NF-101", cat:"afghani", isNew:true,  name:"گند افغانی مجلسی طرح سلطنتی", desc:"دست‌دوزی و آینه‌کاری ظریف", img:"gand1.jpg"},
-  {code:"NF-102", cat:"afghani", isNew:false, name:"لباس افغانی کلوش رنگارنگ سنتی", desc:"پارچه مخمل و گلدوزی اصیل", img:"gand2.jpg"},
-  {code:"NF-103", cat:"bride",   isNew:true,  name:"لباس عروس مجلل طرح پرنسس", desc:"سنگ‌دوزی و دانتل برجسته", img:"gand3.jpg"},
-  {code:"NF-104", cat:"bride",   isNew:false, name:"لباس نامزدی و حنابندان طلایی‌دوزی", desc:"طراحی اختصاصی نورا", img:"gand4.jpg"},
-  {code:"NF-105", cat:"groom",   isNew:false, name:"واسکت و ست دامادی مخمل مشکی و طلایی", desc:"دوخت سفارشی", img:"gand5.jpg"},
-  {code:"NF-106", cat:"groom",   isNew:false, name:"کفش مجلسی و سنتی داماد", desc:"چرم دست‌دوز و راحت", img:"gand6.jpg"},
-  {code:"NF-107", cat:"coat",    isNew:false, name:"بالاپوش بلند مجلسی طرح کلاسیک", desc:"مناسب مجالس و مهمانی‌ها", img:"gand7.jpg"},
-  {code:"NF-108", cat:"coat",    isNew:true,  name:"مانتو و بالاپوش گلدوزی‌شده مدرن", desc:"پارچه کرپ اعلا", img:"gand8.jpg"}
-];
+/* ===== اتصال به مخزن گیت‌هاب (مخزن باید Public باشد) =====
+   GH_OWNER  : نام کاربری یا سازمان در گیت‌هاب
+   GH_REPO   : نام مخزن
+   GH_BRANCH : شاخهٔ اصلی (طبق config.yml: main)                                */
+const GH_OWNER  = "omidahmadi313";
+const GH_REPO   = "Noora-fation-center-";
+const GH_BRANCH = "main";
 
-const wa = (text) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+const CACHE_KEY = "noora-cms-cache-v1";
+const wa  = (text) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-/* ساخت کارت‌ها */
-const grid = document.getElementById("grid");
-grid.innerHTML = products.map(p => `
-  <article class="card" data-cat="${p.cat}">
+/* یکسان‌سازی متن برای جستجو و مقایسه: ی/ک عربی، ارقام فارسی و عربی، فاصله، نیم‌فاصله و خط تیره */
+const compact = (s) => String(s ?? "").toLowerCase()
+  .replace(/[يى]/g, "ی").replace(/ك/g, "ک")
+  .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+  .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  .replace(/[\s\u200c\u200d\-_.]/g, "");
+
+/* خواندن فرانت‌مَتر YAML فایل‌های .md که Decap CMS می‌سازد */
+function parseMd(text){
+  text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const m = text.match(/^---\n([\s\S]*?)\n---/);
+  if(!m) return {};
+  const raw = {}; let key = null;
+  m[1].split("\n").forEach(line => {
+    const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    if(kv){ key = kv[1]; raw[key] = kv[2]; }
+    else if(key && /^\s+\S/.test(line)){ raw[key] += " " + line.trim(); }
+  });
+  const out = {};
+  for(const k in raw){
+    let v = raw[k].trim().replace(/^[>|][+-]?\s*/, "");
+    if(/^".*"$/.test(v))      v = v.slice(1,-1).replace(/\\(["\\])/g, "$1").replace(/\\n/g, "\n");
+    else if(/^'.*'$/.test(v)) v = v.slice(1,-1).replace(/''/g, "'");
+    else if(v === "true")     v = true;
+    else if(v === "false")    v = false;
+    out[k] = v;
+  }
+  return out;
+}
+
+/* خواندن همهٔ فایل‌های .md یک پوشه از گیت‌هاب */
+async function loadFolder(folder){
+  const api = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${folder}?ref=${GH_BRANCH}`;
+  const res = await fetch(api, {headers:{Accept:"application/vnd.github+json"}});
+  if(!res.ok) throw new Error(`${folder}: ${res.status}`);
+  const files = (await res.json())
+    .filter(f => f.type === "file" && /\.md$/i.test(f.name))
+    .sort((a,b) => a.name.localeCompare(b.name, "en", {numeric:true}));
+  const items = await Promise.all(files.map(async f => {
+    try{
+      const r = await fetch(f.download_url);
+      if(!r.ok) return null;
+      return {file:f.name, ...parseMd(await r.text())};
+    }catch(e){ return null; }
+  }));
+  return items.filter(Boolean);
+}
+
+async function loadData(){
+  try{
+    const [cats, prods] = await Promise.all([loadFolder("categories"), loadFolder("products")]);
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify({cats, prods})); }catch(e){}
+    return {cats, prods};
+  }catch(err){
+    try{ const c = JSON.parse(localStorage.getItem(CACHE_KEY)); if(c && c.prods) return c; }catch(e){}
+    throw err;
+  }
+}
+
+/* ===== رندر ===== */
+const grid       = document.getElementById("grid");
+const filtersEl  = document.getElementById("filters");
+const statusEl   = document.getElementById("status");
+const searchBox  = document.getElementById("searchBox");
+const searchIn   = document.getElementById("searchInput");
+let activeCat = "all", loaded = false;
+
+const showStatus = (msg) => { statusEl.textContent = msg; statusEl.hidden = !msg; };
+
+function renderFilters(cats){
+  filtersEl.innerHTML = `<button class="filter active" data-cat="all">همه مدل‌ها</button>` +
+    cats.filter(c => c.title).map(c =>
+      `<button class="filter" data-cat="${esc(compact(c.title))}">${esc(c.title)}</button>`).join("");
+}
+
+function renderCards(prods){
+  const list = prods
+    .filter(p => p.available === true && p.title)
+    .sort((a,b) => String(a.code||"").localeCompare(String(b.code||""), "en", {numeric:true}));
+  grid.innerHTML = list.map(p => `
+  <article class="card" data-cat="${esc(compact(p.category))}" data-search="${esc(compact(p.title) + "|" + compact(p.code))}">
     <div class="thumb">
-      ${p.isNew ? '<span class="badge">NEW</span>' : ''}
-      <img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-      <div class="fallback">NOORA</div>
+      ${p.isNew === true ? '<span class="badge">NEW</span>' : ''}
+      ${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : ''}
+      <div class="fallback"${p.image ? '' : ' style="display:flex"'}>NOORA</div>
     </div>
     <div class="info">
-      <span class="code">${p.code}</span>
-      <h3>${p.name}</h3>
-      <p>${p.desc}</p>
+      <span class="code">${esc(p.code)}</span>
+      <h3>${esc(p.title)}</h3>
+      <p>${esc(p.description)}</p>
       <a class="btn btn-gold" target="_blank" rel="noopener"
-         href="${wa(`سلام، می‌خواهم قیمت این لباس را بدانم:\nنام: ${p.name}\nکد: ${p.code}`)}">استعلام قیمت و سفارش در واتساپ</a>
+         href="${esc(wa(`سلام، می‌خواهم قیمت این لباس را بدانم:\nنام: ${p.title}\nکد: ${p.code}`))}">استعلام قیمت و سفارش در واتساپ</a>
     </div>
   </article>`).join("");
+}
 
-/* فیلتر دسته‌بندی */
-document.getElementById("filters").addEventListener("click", e => {
-  const b = e.target.closest(".filter"); if(!b) return;
-  document.querySelectorAll(".filter").forEach(x => x.classList.remove("active"));
-  b.classList.add("active");
-  document.querySelectorAll(".card").forEach(c => {
-    c.classList.toggle("hide", b.dataset.cat !== "all" && c.dataset.cat !== b.dataset.cat);
+/* فیلتر کالکشن + جستجو (هم‌زمان) */
+function applyFilters(){
+  const q = compact(searchIn.value);
+  let shown = 0;
+  grid.querySelectorAll(".card").forEach(c => {
+    const ok = (activeCat === "all" || c.dataset.cat === activeCat) && (!q || c.dataset.search.includes(q));
+    c.classList.toggle("hide", !ok);
+    if(ok) shown++;
   });
+  if(loaded) showStatus(shown ? "" : "مدلی با این مشخصات پیدا نشد. عبارت دیگری را امتحان کنید یا «همه مدل‌ها» را انتخاب کنید.");
+}
+
+filtersEl.addEventListener("click", e => {
+  const b = e.target.closest(".filter"); if(!b) return;
+  filtersEl.querySelectorAll(".filter").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  activeCat = b.dataset.cat;
+  applyFilters();
 });
+
+searchIn.addEventListener("input", () => {
+  searchBox.classList.toggle("has-text", searchIn.value.length > 0);
+  applyFilters();
+});
+searchIn.addEventListener("keydown", e => { if(e.key === "Escape") clearSearch(); });
+document.getElementById("searchClear").addEventListener("click", () => { clearSearch(); searchIn.focus(); });
+function clearSearch(){ searchIn.value = ""; searchBox.classList.remove("has-text"); applyFilters(); }
+
+/* شروع */
+(async () => {
+  if(GH_OWNER.startsWith("YOUR_") || GH_REPO.startsWith("YOUR_")){
+    showStatus("آدرس مخزن گیت‌هاب هنوز در کد تنظیم نشده است (GH_OWNER و GH_REPO).");
+    return;
+  }
+  showStatus("در حال بارگذاری مدل‌ها…");
+  try{
+    const {cats, prods} = await loadData();
+    renderFilters(cats);
+    renderCards(prods);
+    loaded = true;
+    showStatus("");
+    applyFilters();
+  }catch(err){
+    console.error("خطا در بارگذاری از گیت‌هاب:", err);
+    showStatus("بارگذاری مدل‌ها ممکن نشد. لطفاً صفحه را دوباره باز کنید یا از طریق واتساپ با ما در تماس باشید.");
+  }
+})();
 
 /* لینک‌های واتساپ عمومی */
 const hello = wa("سلام، از طریق وب‌سایت نورا فیشن سنتر با شما تماس می‌گیرم.");
